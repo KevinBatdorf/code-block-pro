@@ -46,6 +46,29 @@ test.describe('Theme switching', () => {
 		expect(color).toBe('rgb(145, 180, 213)'); // #91B4D5
 	});
 
+	test('Themes outside the list are never fetched', async ({
+		page,
+		editor,
+	}) => {
+		await addCode(editor, 'const hello = "world";');
+		const requested: string[] = [];
+		page.on('request', (req) => {
+			if (req.url().includes('not-a-listed-theme')) requested.push(req.url());
+		});
+		await page.evaluate(() => {
+			// biome-ignore lint/suspicious/noExplicitAny: WP global
+			const { select, dispatch } = (window as any).wp.data;
+			const [block] = select('core/block-editor').getBlocks();
+			dispatch('core/block-editor').updateBlockAttributes(block.clientId, {
+				theme: 'not-a-listed-theme',
+			});
+		});
+		await expect(getBlock(editor)).toContainText(
+			'Theme not-a-listed-theme not found',
+		);
+		expect(requested).toEqual([]);
+	});
+
 	test('Themes can be disabled via manager', async ({ page }) => {
 		await openPanel(page, 'Theme');
 		await expect(
