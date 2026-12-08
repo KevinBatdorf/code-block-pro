@@ -12,8 +12,14 @@ type Params = {
 	ready?: boolean;
 };
 
-const fetcher = ({ theme, lang, ready }: Params) => {
+const fetcher = ({
+	theme,
+	lang,
+	ready,
+	listed,
+}: Params & { listed: boolean }) => {
 	if (!ready) throw new Error();
+	if (!listed) throw new Error(`Unknown theme ${theme}`);
 	const themeFiltered = applyFilters(
 		'blocks.codeBlockPro.theme',
 		theme,
@@ -45,9 +51,11 @@ export const useTheme = ({ theme, lang, ready = true }: Params) => {
 		const assetDir = `${window.codeBlockPro?.pluginUrl}build/shiki/`;
 		setCDN(applyFilters('blocks.codeBlockPro.assetDir', assetDir) as string);
 	}
+	// The theme becomes part of the URL Shiki fetches, so an unlisted name could load any file.
+	const listed = !theme || Object.hasOwn(themes, theme);
 	if (themes[theme]?.custom) theme = 'css-variables';
 	const { data: highlighter, error } = useSWRImmutable(
-		{ theme, lang, ready: ready && wasmLoaded },
+		{ theme, lang, ready: ready && wasmLoaded, listed },
 		fetcher,
 	);
 	useEffect(() => {

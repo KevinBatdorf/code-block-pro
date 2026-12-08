@@ -249,7 +249,7 @@ export const Edit = ({
 							lang: getEditorLanguage(language ?? previousLanguage),
 							lineOptions: [...getHighlights(), ...getBlurs()],
 						})
-						?.replace(/<\/?[pre|code][^>]*>/g, '')
+						?.replace(/<\/?(?:pre|code)\b[^>]*>/g, '')
 				}
 			/>
 		</div>
