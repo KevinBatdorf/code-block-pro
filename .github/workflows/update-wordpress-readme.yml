@@ -9,17 +9,30 @@ jobs:
         runs-on: ubuntu-latest
         steps:
             - uses: actions/checkout@v6
+            # Until the release lands, wordpress.org would show this changelog beside the old code.
+            - name: Check the stable tag is released
+              id: stable
+              run: |
+                  tag=$(grep -m1 '^Stable tag:' readme.txt | awk '{print $NF}' | tr -d '\r')
+                  if curl -sf -o /dev/null "https://plugins.svn.wordpress.org/code-block-pro/tags/$tag/"; then
+                      echo "released=true" >> "$GITHUB_OUTPUT"
+                  else
+                      echo "::notice::$tag is not released yet, so the release will upload this readme."
+                  fi
             - uses: actions/setup-node@v6
+              if: steps.stable.outputs.released == 'true'
               with:
                   node-version: lts/*
                   cache: 'npm'
             - name: npm install and build
+              if: steps.stable.outputs.released == 'true'
               run: |
                   npm ci
                   npm run build
               env:
                   CI: true
             - name: WordPress.org plugin asset/readme update
+              if: steps.stable.outputs.released == 'true'
               uses: 10up/action-wordpress-plugin-asset-update@stable
               continue-on-error: true
               env:
