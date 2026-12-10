@@ -149,6 +149,14 @@ export async function newPost(admin: Admin, title: string) {
 		'post-new.php',
 		new URLSearchParams({ post_title: title }).toString(),
 	);
+	// Without this, tests insert blocks before the editor draws the empty post.
+	await admin.page
+		.frameLocator('[name="editor-canvas"]')
+		.locator(
+			'[data-type="core/paragraph"], .block-editor-default-block-appender__content',
+		)
+		.first()
+		.waitFor();
 }
 
 /** Standard setup: login, create post, insert block, focus textarea */
