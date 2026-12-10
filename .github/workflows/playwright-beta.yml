@@ -1,4 +1,4 @@
-name: Playwright Tests (WP Nightly)
+name: Playwright Tests (WP Beta)
 permissions:
   contents: write
 on:
@@ -10,8 +10,28 @@ on:
     - cron: '0 8 * * *'
 
 jobs:
+  beta:
+    name: Find the WordPress beta
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.find.outputs.version }}
+    steps:
+    # Same lookup as Playground's beta setting, which can't start without a beta or RC.
+    - id: find
+      run: |
+        version=$(curl -sf "https://api.wordpress.org/core/version-check/1.7/?channel=beta" \
+          | jq -r '[.offers[] | select(.response == "autoupdate" and (.version | test("beta|RC")))][0].version // empty')
+        if [ -z "$version" ]; then
+          echo "::notice::No WordPress beta or RC is out, so the beta suites are skipped."
+        else
+          echo "::notice::Testing against WordPress $version."
+        fi
+        echo "version=$version" >> "$GITHUB_OUTPUT"
+
   discover:
     name: Discover test suites
+    needs: beta
+    if: needs.beta.outputs.version != ''
     runs-on: ubuntu-latest
     outputs:
       suites: ${{ steps.find.outputs.suites }}
@@ -76,12 +96,12 @@ jobs:
     - name: Run Playwright tests
       run: RUN_PROJECT="${{ matrix.suite }}" npx playwright test --project="${{ matrix.suite }}"
       env:
-        WP_VERSION: nightly
+        WP_VERSION: beta
 
     - name: Set artifact name
       if: ${{ !cancelled() }}
       id: artifact
-      run: echo "name=pw-nightly-${{ matrix.suite }}" >> "$GITHUB_OUTPUT"
+      run: echo "name=pw-beta-${{ matrix.suite }}" >> "$GITHUB_OUTPUT"
 
     - uses: actions/upload-artifact@v6
       if: ${{ !cancelled() }}
