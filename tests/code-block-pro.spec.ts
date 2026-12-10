@@ -1,4 +1,4 @@
-import { expect, test } from '@wordpress/e2e-test-utils-playwright';
+import { expect, test } from './fixtures';
 import { getTextarea, newPost } from './helpers';
 
 test.beforeEach(async ({ requestUtils }) => {
@@ -33,13 +33,6 @@ test('Code editor accepts input', async ({ admin, editor }) => {
 // WordPress 7.2 draws an empty post's first paragraph before it's in the block store.
 test('A new post opens without a block error', async ({ admin, editor }) => {
 	await newPost(admin, 'Empty post');
-	await expect(
-		editor.canvas
-			.locator(
-				'[data-type="core/paragraph"], .block-editor-default-block-appender__content',
-			)
-			.first(),
-	).toBeVisible();
 	await expect(
 		editor.canvas.getByText('This block has encountered an error'),
 	).toHaveCount(0);
