@@ -317,7 +317,7 @@ Themes are rendered inside the editor as you type or make changes, so the code b
 - Fixes "This block has encountered an error" on the empty paragraph a new post starts with in WordPress 7.2.
 
 = 1.28.1 - 2026-12-08 =
-- Security: Fixes an issue where a user who can upload files and write posts (Author and up) could run scripts in the editor of anyone who opened their post, including admins. The block now only loads highlighting themes from its theme list.
+- Security: Fixes an issue where a user who can upload files and write posts (Author and up) could run scripts in the editor of anyone who opened their post, including admins. The block now only loads highlighting themes from its theme list. Thanks to [kta1kri](https://github.com/kta1kri) for reporting it.
 - Holds back the upcoming 2.0 update on servers whose PHP is missing mbregex, and tells users who can update plugins why in the editor.
 - Tested up to WordPress 7.2.
 
