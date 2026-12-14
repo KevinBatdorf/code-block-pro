@@ -2,6 +2,7 @@ import { type AnyColor, colord } from 'colord';
 import type { Attributes, Lang } from '../../../types';
 import { findBackgroundColor, findTextColor } from '../../../util/colors';
 import { languages } from '../../../util/languages';
+import { isSafeLink } from '../../../util/links';
 
 export const SimpleStringEnd = (attributes: Attributes) => {
 	const {
@@ -55,7 +56,7 @@ const Inner = ({
 	link?: string;
 	linkTarget?: boolean;
 }) => {
-	if (!link) return <>{text}</>;
+	if (!link || !isSafeLink(link)) return <>{text}</>;
 	const style = {
 		color,
 		// attempt to reset the link to not inheret from theme
