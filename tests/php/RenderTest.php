@@ -116,6 +116,115 @@ class RenderTest extends WP_UnitTestCase
         $this->assertSame($wide['innerHTML'], render_block($wide));
     }
 
+    /**
+     * @dataProvider unsafeStyles
+     */
+    public function test_a_stored_block_that_could_load_a_url_is_served_without_its_styles($name, $value)
+    {
+        $html = render_block($this->storedWith($name, $value));
+
+        $this->assertStringNotContainsString('attacker', $html);
+        $this->assertStringContainsString('<code>const x = 1;</code>', $html);
+    }
+
+    public static function unsafeStyles()
+    {
+        return [
+            'extra declaration' => ['lineHeight', '1.25rem;background:url(https://attacker.example/track);--x:1'],
+            'line highlight variable' => ['fontSize', '.875rem;--cbp-line-highlight-color:url(//attacker.example/track)'],
+            'escaped url' => ['fontSize', '1rem;background:\75rl(//attacker.example/track)'],
+            'second font address' => ['fontFamily', "NAME.x),\nurl(https://attacker%2eexample/font"],
+            'tab size' => ['tabSize', '2;background:url(//attacker.example/track)'],
+            'list' => ['lineHeight', ['1.25rem;background:url(https://attacker.example/track)']],
+        ];
+    }
+
+    /**
+     * @dataProvider ordinaryStyles
+     */
+    public function test_a_stored_block_with_ordinary_styles_is_served_byte_for_byte($name, $value)
+    {
+        $block = $this->storedWith($name, $value);
+
+        $this->assertSame($block['innerHTML'], render_block($block));
+    }
+
+    public static function ordinaryStyles()
+    {
+        return [
+            'size with math' => ['fontSize', 'clamp(14px, calc(1rem + 1vw), 21px)'],
+            'system font' => ['fontFamily', ''],
+            'plugin font with an extension' => ['fontFamily', 'Code-Pro-JetBrains-Mono-NL.ttf'],
+            'quoted font' => ['fontFamily', '"Operator Mono"'],
+            'font in another script' => ['fontFamily', 'ＭＳ ゴシック'],
+            'font name with vowel signs' => ['fontFamily', 'मंगल'],
+            'font name with a middle dot' => ['fontFamily', '"ヒラギノ・Mono"'],
+        ];
+    }
+
+    private function storedWith($name, $value)
+    {
+        $css = is_array($value) ? implode(',', $value) : $value;
+        $html = '<div class="wp-block-kevinbatdorf-code-block-pro" data-code-block-pro-font-family="' . esc_attr($name === 'fontFamily' ? $css : 'Code-Pro-Hack')
+            . '" style="' . esc_attr("$name:$css") . '"><pre class="shiki"><code>const x = 1;</code></pre></div>';
+
+        return parse_blocks(get_comment_delimited_block_content(self::NAME, ['theme' => 'nord', $name => $value], $html))[0];
+    }
+
+    /**
+     * @dataProvider footerLinks
+     */
+    public function test_a_stored_footer_link_keeps_its_address_only_when_it_is_safe($href, $kept)
+    {
+        $html = '<div class="wp-block-kevinbatdorf-code-block-pro"><a class="cbp-footer-link" href="' . $href . '">Docs</a></div>';
+        $served = render_block(parse_blocks('<!-- wp:' . self::NAME . ' {"theme":"nord"} -->' . $html . '<!-- /wp:' . self::NAME . ' -->')[0]);
+
+        $this->assertSame($kept, $served === $html);
+        $this->assertSame($kept, str_contains($served, 'href='));
+        $this->assertStringContainsString('>Docs</a>', $served);
+    }
+
+    public static function footerLinks()
+    {
+        return [
+            'https with a query' => ['https://example.com/a?b=1&amp;c=2', true],
+            'mailto' => ['mailto:me@example.com', true],
+            'relative' => ['docs/page', true],
+            'anchor' => ['#top', true],
+            'colon after a slash' => ['/wiki/Special:Search', true],
+            'javascript' => ['javascript:alert(1)', false],
+            'mixed case after a space' => [' JavaScript:alert(1)', false],
+            'tab inside the scheme' => ["java\tscript:alert(1)", false],
+            'encoded first letter' => ['&#106;avascript:alert(1)', false],
+            'encoded colon' => ['javascript&colon;alert(1)', false],
+            'feed wrapping javascript' => ['feed:javascript:alert(1)', false],
+            'data' => ['data:text/html;base64,PGI+aGk8L2I+', false],
+        ];
+    }
+
+    public function test_a_stored_block_is_cleaned_when_other_markup_comes_before_it()
+    {
+        $value = '1rem;background:url(https://attacker.example/track)';
+        $html = '<p>Note</p><div class="wp-block-kevinbatdorf-code-block-pro" style="line-height:' . $value . '"><a class="cbp-footer-link" href="javascript:alert(1)">Docs</a></div>';
+        $served = do_blocks(get_comment_delimited_block_content(self::NAME, ['theme' => 'nord', 'lineHeight' => $value], $html));
+
+        $this->assertSame('<p>Note</p><div class="wp-block-kevinbatdorf-code-block-pro" ><a class="cbp-footer-link" >Docs</a></div>', $served);
+    }
+
+    public function test_a_stored_block_with_broken_settings_is_served_as_saved()
+    {
+        $html = '<div class="wp-block-kevinbatdorf-code-block-pro"><pre class="shiki"><code>const x = 1;</code></pre></div>';
+
+        $this->assertSame($html, do_blocks('<!-- wp:' . self::NAME . ' {"theme":} -->' . $html . '<!-- /wp:' . self::NAME . ' -->'));
+    }
+
+    public function test_a_stored_block_rendered_without_a_settings_key_is_served_as_saved()
+    {
+        $html = '<div class="wp-block-kevinbatdorf-code-block-pro"><pre class="shiki"><code>const x = 1;</code></pre></div>';
+
+        $this->assertSame($html, render_block(['blockName' => self::NAME, 'innerBlocks' => [], 'innerHTML' => $html, 'innerContent' => [$html]]));
+    }
+
     public function test_a_stored_block_loads_the_1x_front_end_from_its_1x_paths()
     {
         render_block($this->storedBlock('01-bare'));

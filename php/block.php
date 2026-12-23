@@ -123,6 +123,7 @@ function code_block_pro_render_block(array $attributes): string
  */
 function code_block_pro_legacy_html(string $content, array $attributes): string
 {
+    $content = code_block_pro_safe_legacy_html($content, $attributes);
     $tags = new WP_HTML_Tag_Processor($content);
     if (!$tags->next_tag() || !$tags->has_class('wp-block-kevinbatdorf-code-block-pro')) {
         return $content;
@@ -148,6 +149,53 @@ function code_block_pro_legacy_html(string $content, array $attributes): string
     }
 
     return $tags->get_updated_html();
+}
+
+/**
+ * 1.x could save a javascript: footer link, and a font or size that loads a file from another site.
+ *
+ * @param array<string, mixed> $attributes
+ */
+function code_block_pro_safe_legacy_html(string $content, array $attributes): string
+{
+    $unsafe = array_filter(['fontSize', 'lineHeight', 'fontFamily', 'tabSize'], fn ($name) => !code_block_pro_is_safe_style($attributes[$name] ?? ''));
+    if (!$unsafe && !str_contains($content, 'cbp-footer-link')) {
+        return $content;
+    }
+
+    $tags = new WP_HTML_Tag_Processor($content);
+    while ($tags->next_tag()) {
+        if ($unsafe && $tags->has_class('wp-block-kevinbatdorf-code-block-pro')) {
+            $tags->remove_attribute('style');
+            $tags->remove_attribute('data-code-block-pro-font-family');
+        }
+        $href = $tags->has_class('cbp-footer-link') ? $tags->get_attribute('href') : null;
+        if (is_string($href) && !code_block_pro_is_safe_link($href)) {
+            $tags->remove_attribute('href');
+        }
+    }
+
+    return $tags->get_updated_html();
+}
+
+/**
+ * Lands in a style attribute, where an extra declaration could load a file from another site.
+ */
+function code_block_pro_is_safe_style(mixed $value): bool
+{
+    return is_scalar($value)
+        && preg_match('/^[\w\s.,%()+*\/"\'!\x{80}-\x{10FFFF}-]*$/u', (string) $value) === 1
+        && stripos((string) $value, 'url(') === false;
+}
+
+function code_block_pro_is_safe_link(string $link): bool
+{
+    $url = str_replace(["\t", "\n", "\r"], '', $link);
+    if (!preg_match('/^[\x00-\x20]*([a-z][a-z0-9+.\-]*):/i', $url, $matches)) {
+        return true;
+    }
+
+    return in_array(strtolower($matches[1]), array_diff(wp_allowed_protocols(), ['feed']), true);
 }
 
 /**

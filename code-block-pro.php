@@ -27,7 +27,7 @@ add_action('init', function () {
         'kevinbatdorf-code-block-pro-view-script',
         plugin_dir_url(__FILE__) . 'build/front/front.js',
         [],
-        '897e78bb623a899126f1',
+        '2e0145f0847347506388',
         ['strategy' => 'defer']
     );
     wp_add_inline_script('kevinbatdorf-code-block-pro-view-script', 'window.codeBlockPro = ' . wp_json_encode([

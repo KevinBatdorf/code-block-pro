@@ -40,6 +40,25 @@ export const Edit = (props: BlockEditProps<Attributes>) => {
 	return <CodeEditor {...props} />;
 };
 
+// 1.x could save a style that loads a file from another site; a backslash can hide its url().
+const withoutOutsideFiles = (html: string) => {
+	const { body } = document.implementation.createHTMLDocument('');
+	body.innerHTML = html;
+	for (const el of body.querySelectorAll('[style]')) {
+		if (
+			/(url|image|image-set|src)\(|\\/i.test(el.getAttribute('style') ?? '')
+		) {
+			el.removeAttribute('style');
+		}
+	}
+	return body.innerHTML;
+};
+
+// 1.x could save a javascript: footer link, which would run here with the editor's login.
+const ignoreLinks = (event: React.MouseEvent) => {
+	if ((event.target as Element).closest('a')) event.preventDefault();
+};
+
 const Legacy = ({ html, fontFamily }: { html: string; fontFamily: string }) => {
 	// 1.x loaded its fonts from a front-end script, which never runs in the editor.
 	const font = fontFamily.replace(/\..*$/, '');
@@ -57,7 +76,7 @@ const Legacy = ({ html, fontFamily }: { html: string; fontFamily: string }) => {
 		[font],
 	);
 	return (
-		<div {...useBlockProps({ ref: loadFont })}>
+		<div {...useBlockProps({ ref: loadFont, onClick: ignoreLinks })}>
 			{window.codeBlockPro?.canUpgrade === false && (
 				<InspectorControls group="content">
 					<div style={{ padding: 16 }}>
@@ -76,7 +95,7 @@ const Legacy = ({ html, fontFamily }: { html: string; fontFamily: string }) => {
 				</InspectorControls>
 			)}
 			{/* Pasted block markup arrives unfiltered, so its scripts would run in the editor. */}
-			<RawHTML>{safeHTML(html)}</RawHTML>
+			<RawHTML>{withoutOutsideFiles(safeHTML(html))}</RawHTML>
 		</div>
 	);
 };

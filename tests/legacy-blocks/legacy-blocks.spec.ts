@@ -127,6 +127,46 @@ test('saving a post writes every stored block back byte for byte', async ({
 	);
 });
 
+test('a stored block cannot run a script or load a file from another site', async ({
+	admin,
+	editor,
+	page,
+}) => {
+	test.setTimeout(60_000);
+	await newPost(admin, 'unsafe harness');
+	const fontFamily = 'NAME.x),\nurl(https://attacker%2eexample/font';
+	const lineHeight =
+		'1.25rem;background:url(https://attacker.example/track);--x:1';
+	const [id] = await publishPosts(page, [
+		{
+			title: 'unsafe harness',
+			content: [
+				`<!-- wp:kevinbatdorf/code-block-pro ${JSON.stringify({ theme: 'nord', fontFamily, lineHeight })} -->`,
+				`<div class="wp-block-kevinbatdorf-code-block-pro" data-code-block-pro-font-family="${fontFamily}" style="line-height:${lineHeight}"><pre class="shiki"><code>const x = 1;</code></pre><a class="cbp-footer-link" href="javascript:void(window.top.scriptRan=true)">Docs</a></div>`,
+				'<!-- /wp:kevinbatdorf/code-block-pro -->',
+				`<!-- wp:html --><p data-code-block-pro-font-family="${fontFamily}">Other</p><!-- /wp:html -->`,
+			].join('\n'),
+		},
+	]);
+	const requests: string[] = [];
+	await page.route('https://attacker.example/**', (route) => {
+		requests.push(new URL(route.request().url()).pathname);
+		return route.abort();
+	});
+	const scriptRan = () => page.evaluate(() => 'scriptRan' in window);
+
+	await page.goto(`/?p=${id}`);
+	await expect(page.getByText('Other')).toHaveClass('cbp-ff-loaded');
+	await page.getByText('Docs').click();
+	expect.soft(await scriptRan(), 'the front end ran the link').toBe(false);
+	expect.soft(requests, 'the front end loaded a file').toEqual([]);
+
+	await admin.visitAdminPage('post.php', `post=${id}&action=edit`);
+	await editor.canvas.getByText('Docs').click();
+	expect.soft(await scriptRan(), 'the editor ran the link').toBe(false);
+	expect(requests, 'the editor loaded a file').toEqual([]);
+});
+
 test('a new block saves no markup', async ({ admin, editor, page }) => {
 	await newPost(admin, 'new block');
 	await editor.insertBlock({ name: 'kevinbatdorf/code-block-pro' });
