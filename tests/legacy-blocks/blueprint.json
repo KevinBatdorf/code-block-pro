@@ -1,6 +1,10 @@
 {
 	"$schema": "https://playground.wordpress.net/blueprint-schema.json",
 	"login": false,
+	"preferredVersions": {
+		"php": "8.3",
+		"wp": "7.1.3"
+	},
 	"steps": [
 		{
 			"step": "defineWpConfigConsts",
