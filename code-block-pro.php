@@ -42,3 +42,4 @@ include_once(__DIR__ . '/php/update-gate.php');
 include_once(__DIR__ . '/php/router.php');
 include_once(__DIR__ . '/php/routes.php');
 include_once(__DIR__ . '/php/footer-links.php');
+include_once(__DIR__ . '/php/safe-styles.php');
