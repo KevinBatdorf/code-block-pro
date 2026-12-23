@@ -2,7 +2,7 @@
 Contributors:      kbat82, dcooney, a169kai
 Tags:              block, code, syntax, highlighter, php
 Tested up to:      7.2
-Stable tag:        1.28.3
+Stable tag:        1.28.4
 License:           GPL-2.0-or-later
 License URI:       https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -312,6 +312,9 @@ Themes are rendered inside the editor as you type or make changes, so the code b
 5. ANSI support for rendering control sequences
 
 == Changelog ==
+
+= 1.28.4 - 2026-12-23 =
+- Security: Fixes an issue where a user who can write posts could make other users' new code blocks load a file from another site. Thanks to [kta1kri](https://github.com/kta1kri) for reporting it.
 
 = 1.28.3 - 2026-12-14 =
 - Security: Fixes an issue where a user who can write posts could add a footer link that runs a script when clicked. Thanks to [kta1kri](https://github.com/kta1kri) for reporting it.
