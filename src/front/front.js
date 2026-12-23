@@ -111,7 +111,8 @@ const handleHighlighter = () => {
 };
 
 const handleFontLoading = () => {
-	if (!window.codeBlockPro?.pluginUrl) return;
+	// A link with id="codeBlockPro" in a post could stand in and load fonts from another site.
+	if (typeof window.codeBlockPro?.pluginUrl !== 'string') return;
 	const elements = Array.from(
 		document.querySelectorAll(
 			'[data-code-block-pro-font-family]:not(.cbp-ff-loaded)',
@@ -119,7 +120,10 @@ const handleFontLoading = () => {
 	);
 	elements.forEach((e) => e.classList.add('cbp-ff-loaded'));
 	const fontsToLoad = new Set(
-		elements.map((f) => f.dataset.codeBlockProFontFamily).filter(Boolean),
+		elements
+			.map((f) => f.dataset.codeBlockProFontFamily)
+			// The name goes in a url(), where a ")" could add a font from another site.
+			.filter((name) => /^[\w-]+(\.\w+)?$/.test(name)),
 	);
 	[...fontsToLoad].forEach(async (fontName) => {
 		const [name, ext] = fontName.split('.');

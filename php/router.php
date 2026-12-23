@@ -29,8 +29,9 @@ if (!class_exists('CBPRouter')) {
                 [
                     'methods' => 'POST',
                     'callback' => $callback,
+                    // Otherwise a Contributor could change what an admin's new block puts in its HTML.
                     'permission_callback' => function () {
-                        return \current_user_can($this->capability);
+                        return \current_user_can('unfiltered_html');
                     },
                 ]
             );
